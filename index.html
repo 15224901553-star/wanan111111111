@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>晚安导航 | 机甲风</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Microsoft YaHei",sans-serif}
+
+body{
+  padding:40px 20px;
+  text-align:center;
+  min-height:100vh;
+  background: linear-gradient(90deg,#ff4d4d,#ff914d,#ffcd4d,#4dff5e,#4dd7ff,#4d61ff,#b74dff);
+  background-size:800% 800%;
+  animation:waterWave 15s ease infinite;
+}
+@keyframes waterWave{
+  0%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+  100%{background-position:0% 50%}
+}
+
+.container{max-width:500px;margin:0 auto}
+h1{
+  font-size:28px;
+  margin-bottom:30px;
+  color:#fff;
+  text-shadow:0 0 10px #0ff,0 0 20px #0ff;
+  letter-spacing:2px;
+}
+
+.mecha-btn{
+  display:block;width:100%;padding:20px;margin:16px 0;
+  background:linear-gradient(135deg,#1a1a2e,#16213e);
+  border:2px solid #0ef;
+  border-radius:8px;
+  color:#0ef;
+  font-size:18px;
+  font-weight:bold;
+  text-decoration:none;
+  text-transform:uppercase;
+  letter-spacing:1px;
+  position:relative;
+  overflow:hidden;
+  transition:all 0.3s;
+  box-shadow:0 0 15px rgba(0,255,255,0.3), inset 0 0 10px rgba(0,255,255,0.1);
+  cursor:pointer;
+}
+.mecha-btn::before{
+  content:'';
+  position:absolute;top:0;left:-100%;
+  width:100%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(0,255,255,0.2),transparent);
+  transition:left 0.5s;
+}
+.mecha-btn:hover::before{left:100%}
+.mecha-btn:hover{
+  color:#fff;
+  border-color:#fff;
+  box-shadow:0 0 25px #0ff,0 0 35px #0ff;
+  transform:scale(1.03);
+}
+.mecha-btn:active{transform:scale(0.98)}
+
+#music-player{
+  margin-top:40px;
+  padding:20px;
+  background:rgba(0,0,0,0.3);
+  border:1px solid #0ef;
+  border-radius:8px;
+  box-shadow:0 0 15px rgba(0,255,255,0.2);
+}
+
+#visualizer{
+  width: 100%;
+  height: 120px;
+  margin-top: 20px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  padding: 10px;
+  background: rgba(0,0,0,0.2);
+  border: 1px solid #0ef;
+  border-radius: 8px;
+}
+.bar{
+  width: 6px;
+  background: #0ef;
+  border-radius: 2px;
+  box-shadow: 0 0 8px #0ef;
+  transition: height 0.15s ease;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+  <h1>晚安导航</h1>
+
+  <a class="mecha-btn" href="https://www.123pan.com/你的链接1" target="_blank">项目 1</a>
+  <a class="mecha-btn" href="https://www.123pan.com/你的链接2" target="_blank">项目 2</a>
+  <a class="mecha-btn" href="https://www.123pan.com/你的链接3" target="_blank">项目 3</a>
+
+  <div id="music-player"></div>
+  <div id="visualizer"></div>
+</div>
+
+<audio id="clickSound" preload="auto">
+  <source src="https://assets.mixkit.co/sfx/preview/mixkit-mechanical-keyboard-click-261.mp3" type="audio/mpeg">
+
+<script src="https://myhkw.cn/player/js/jquery.min.js"></script>
+<script>
+// 点击音效
+const clickSound = document.getElementById('clickSound');
+document.querySelectorAll('.mecha-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    clickSound.currentTime = 0;
+    clickSound.play().catch(e => console.log('音效需交互后播放'));
+  });
+});
+
+// 加载音乐播放器
+var script = document.createElement("script");
+script.type = "text/javascript";
+script.id = "myhk";
+script.src = "https://myhkw.cn/api/player/177054120012";
+script.setAttribute("key","177054120012");
+script.setAttribute("m","1");
+document.documentElement.appendChild(script);
+
+// ===================== 节奏型频谱（随鼓点、有规律、音乐停就停）=====================
+const visualizer = document.getElementById('visualizer');
+const barCount = 32;
+let bars = [];
+let beatTime = 0;
+let lastBeat = 0;
+const BPM = 128; // 通用电子乐 BPM，接近大多数背景音乐
+
+for (let i = 0; i < barCount; i++) {
+  const bar = document.createElement('div');
+  bar.className = 'bar';
+  visualizer.appendChild(bar);
+  bars.push(bar);
+}
+
+// 判断页面是否有音频在播放
+function isAnyAudioPlaying() {
+  const audios = document.querySelectorAll('audio');
+  for (let a of audios) {
+    if (!a.paused && !a.ended && a.readyState >= 2) return true;
+  }
+  return false;
+}
+
+// 节奏频谱核心
+function updateVisualizer(t) {
+  const playing = isAnyAudioPlaying();
+
+  if (playing) {
+    const beatInterval = 60000 / BPM;
+    beatTime = t - lastBeat;
+
+    if (beatTime > beatInterval) {
+      lastBeat = t;
+      // 鼓点时整体拉高，模拟重音
+      bars.forEach((bar, i) => {
+        const h = 20 + Math.sin(i * 0.5) * 40 + Math.random() * 15;
+        bar.style.height = Math.max(10, h) + 'px';
+      });
+    } else {
+      // 非鼓点缓慢下降
+      bars.forEach(bar => {
+        const h = parseFloat(bar.style.height || 0);
+        bar.style.height = Math.max(0, h * 0.92) + 'px';
+      });
+    }
+  } else {
+    // 音乐停止 → 全部归零
+    bars.forEach(bar => bar.style.height = '0px');
+  }
+
+  requestAnimationFrame(updateVisualizer);
+}
+
+requestAnimationFrame(updateVisualizer);
+</script>
+</body>
+</html>
